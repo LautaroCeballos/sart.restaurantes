@@ -1,0 +1,230 @@
+---
+import Layout from '../../components/Layout.astro';
+import { getRestaurantBySlug } from '../../lib/data/index';
+import { notFoundResponse } from '../../lib/not-found';
+
+const { slug } = Astro.params;
+
+if (!slug) {
+  return notFoundResponse('Restaurante não encontrado.');
+}
+
+const restaurant = await getRestaurantBySlug(slug);
+
+if (!restaurant) {
+  return notFoundResponse('Restaurante não encontrado.');
+}
+
+const origin = Astro.url.origin;
+const tables = restaurant.tables.map((table) => {
+  const url = `${origin}/${restaurant.slug}?m=${table.number}`;
+  return {
+    ...table,
+    url,
+    qr: `/api/qr?data=${encodeURIComponent(url)}&size=360`,
+  };
+});
+---
+
+<Layout
+  title={`QR das mesas · ${restaurant.name}`}
+  description={`QR codes prontos para imprimir — ${restaurant.name}.`}
+  track={{ type: 'qr_page_view', slug: restaurant.slug }}
+>
+  <header class="head wrap print-hide">
+    <a class="back" href={`/${restaurant.slug}`}>← Voltar ao cardápio</a>
+    <span class="chip">{tables.length} mesas</span>
+  </header>
+
+  <main class="wrap main">
+    <div class="intro print-hide">
+      <p class="eyebrow"><span class="dot"></span> Área do restaurante</p>
+      <h1>QR das mesas</h1>
+      <p class="intro__text">
+        Cada QR abre o cardápio já vinculado à mesa. Imprima, plastifique e cole na
+        mesa — o cliente não instala nada.
+      </p>
+      <div class="intro__actions">
+        <button class="btn btn-primary" type="button" data-print>Imprimir todos</button>
+        <a class="btn btn-ghost" href={`/${restaurant.slug}`}>Abrir cardápio</a>
+      </div>
+      <p class="intro__note">
+        Esta página é pública só na demonstração. Em produção ela precisa de login e
+        de tokens por mesa com expiração.
+      </p>
+    </div>
+
+    <div class="qr-grid">
+      {tables.map((table) => (
+        <article class="qr-card">
+          <div class="qr-card__top">
+            <span class="qr-card__brand">{restaurant.name}</span>
+            <span class="qr-card__hint">Aponte a câmera</span>
+          </div>
+          <img
+            src={table.qr}
+            alt={`QR code da ${table.label}`}
+            width="360"
+            height="360"
+            loading="lazy"
+          />
+          <div class="qr-card__bottom">
+            <strong>{table.label}</strong>
+            <span class="qr-card__seats">{table.seats} lugares</span>
+            <span class="qr-card__url mono">{table.url}</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </main>
+
+  <script>
+    document.querySelector<HTMLButtonElement>('[data-print]')?.addEventListener('click', () => {
+      window.print();
+    });
+  </script>
+</Layout>
+
+<style>
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.2rem;
+  }
+
+  .back {
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+
+  .back:hover {
+    color: var(--text);
+  }
+
+  .main {
+    padding-block: 1rem 4rem;
+  }
+
+  .intro {
+    max-width: 60ch;
+    padding-bottom: 2rem;
+  }
+
+  h1 {
+    margin-top: 0.5rem;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+  }
+
+  .intro__text {
+    margin-top: 0.8rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .intro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1.4rem;
+  }
+
+  .intro__note {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+
+  .qr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .qr-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    color: #111;
+  }
+
+  .qr-card__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.15rem 0.15rem 0.6rem;
+  }
+
+  .qr-card__brand {
+    font-family: var(--serif);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .qr-card__hint {
+    color: #777;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .qr-card img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+
+  .qr-card__bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.65rem 0.15rem 0.1rem;
+  }
+
+  .qr-card__bottom strong {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+
+  .qr-card__seats {
+    color: #666;
+    font-size: 0.7rem;
+  }
+
+  .qr-card__url {
+    overflow: hidden;
+    margin-top: 0.25rem;
+    color: #999;
+    font-size: 0.58rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media print {
+    .main {
+      padding: 0;
+    }
+
+    .qr-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8mm;
+    }
+
+    .qr-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      border: 1px solid #ccc;
+      border-radius: 4mm;
+    }
+
+    .qr-card__url {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,323 @@
+---
+import Layout from '../../components/Layout.astro';
+import Brand from '../../components/Brand.astro';
+import DishCard from '../../components/DishCard.astro';
+import { getMenu, getRestaurantBySlug, getTable } from '../../lib/data/index';
+import { notFoundResponse } from '../../lib/not-found';
+
+const { slug } = Astro.params;
+
+if (!slug) {
+  return notFoundResponse('Restaurante não encontrado.');
+}
+
+const restaurant = await getRestaurantBySlug(slug);
+
+if (!restaurant) {
+  return notFoundResponse('Restaurante não encontrado.');
+}
+
+const table = await getTable(restaurant.id, Astro.url.searchParams.get('m'));
+const menu = await getMenu(restaurant.id);
+const tableQuery = table ? `?m=${table.number}` : '';
+const origin = Astro.url.origin;
+
+const dishCount = menu.reduce((total, section) => total + section.dishes.length, 0);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Restaurant',
+  name: restaurant.name,
+  description: restaurant.description,
+  servesCuisine: 'Brasileira contemporânea',
+  priceRange: '$$$',
+  telephone: restaurant.phone,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: restaurant.address,
+    addressLocality: 'Rio de Janeiro',
+    addressRegion: 'RJ',
+    addressCountry: 'BR',
+  },
+  url: `${origin}/${restaurant.slug}`,
+  hasMenu: {
+    '@type': 'Menu',
+    hasMenuSection: menu.map(({ category, dishes }) => ({
+      '@type': 'MenuSection',
+      name: category.name,
+      hasMenuItem: dishes.map((dish) => ({
+        '@type': 'MenuItem',
+        name: dish.name,
+        description: dish.description,
+        offers: {
+          '@type': 'Offer',
+          price: (dish.priceCents / 100).toFixed(2),
+          priceCurrency: 'BRL',
+        },
+      })),
+    })),
+  },
+};
+
+const schemaJson = JSON.stringify(schema).replace(/</g, '\\u003c');
+---
+
+<Layout
+  title={`${restaurant.name} · Cardápio`}
+  description={restaurant.tagline}
+  track={{
+    type: 'menu_view',
+    slug: restaurant.slug,
+    table: table ? String(table.number) : 'none',
+  }}
+>
+  <script slot="head" is:inline type="application/ld+json" set:html={schemaJson}></script>
+
+  <div class="topbar wrap">
+    <span class="topbar__name">{restaurant.name}</span>
+    <span class:list={['chip', table ? 'chip--gold' : 'chip--cyan']}>
+      {table ? table.label : 'Mesa não identificada'}
+    </span>
+  </div>
+
+  <header class="hero wrap">
+    <p class="eyebrow"><span class="dot"></span> Cardápio digital</p>
+    <h1>{restaurant.name}</h1>
+    <p class="hero__tagline">{restaurant.tagline}</p>
+    <div class="hero__meta">
+      <span>{restaurant.address}</span>
+      <span class="hero__sep">·</span>
+      <span>{restaurant.hours}</span>
+    </div>
+    <p class="hero__hint">Toque em um prato para girar o holograma 3D.</p>
+    {!table && (
+      <p class="hero__table-note">
+        Escaneie o QR da sua mesa para vincular o pedido à conta certa.
+      </p>
+    )}
+  </header>
+
+  <nav class="menu-nav" aria-label="Categorias do cardápio">
+    <div class="menu-nav__inner wrap">
+      {menu.map(({ category }) => (
+        <a href={`#${category.id}`}>{category.name}</a>
+      ))}
+    </div>
+  </nav>
+
+  <main class="wrap menu-main">
+    {menu.map(({ category, dishes }) => (
+      <section class="menu-section" id={category.id}>
+        <div class="section-head">
+          <h2>{category.name}</h2>
+          <span class="section-count">
+            {dishes.length} {dishes.length === 1 ? 'prato' : 'pratos'}
+          </span>
+        </div>
+        <div class="dish-grid">
+          {dishes.map((dish) => (
+            <DishCard
+              dish={dish}
+              href={`/${restaurant.slug}/prato/${dish.slug}${tableQuery}`}
+            />
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <p class="menu-count">{dishCount} pratos no cardápio</p>
+  </main>
+
+  <footer class="menu-footer">
+    <div class="wrap menu-footer__inner">
+      <p class="menu-footer__note">
+        Informe alergias e restrições ao garçom. A cozinha manipula trigo, leite, ovos,
+        peixe, crustáceos e castanhas — há risco de contaminação cruzada.
+      </p>
+      <div class="menu-footer__row">
+        <Brand href="/" />
+        <a class="menu-footer__demo" href={`/${restaurant.slug}/mesas`}>
+          Área do restaurante (demo)
+        </a>
+      </div>
+    </div>
+  </footer>
+</Layout>
+
+<style>
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.15rem;
+  }
+
+  .topbar__name {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+    opacity: 0.9;
+  }
+
+  .hero {
+    padding-block: 1.5rem 2.25rem;
+  }
+
+  h1 {
+    margin-top: 0.6rem;
+    font-size: clamp(2.7rem, 8vw, 4.6rem);
+  }
+
+  .hero__tagline {
+    max-width: 34ch;
+    margin-top: 0.7rem;
+    color: rgba(245, 242, 234, 0.82);
+    font-family: var(--serif);
+    font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+    font-style: italic;
+    line-height: 1.45;
+  }
+
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
+    margin-top: 1.1rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .hero__sep {
+    opacity: 0.45;
+  }
+
+  .hero__hint {
+    margin-top: 1.4rem;
+    color: var(--cyan);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hero__table-note {
+    margin-top: 0.6rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .menu-nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-block: 1px solid var(--line);
+    background: rgba(7, 8, 11, 0.82);
+    backdrop-filter: blur(14px);
+  }
+
+  .menu-nav__inner {
+    display: flex;
+    gap: 1.4rem;
+    overflow-x: auto;
+    padding-block: 0.85rem;
+    scrollbar-width: none;
+  }
+
+  .menu-nav__inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .menu-nav a {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    transition: color 0.2s ease;
+  }
+
+  .menu-nav a:hover {
+    color: var(--text);
+  }
+
+  .menu-main {
+    padding-bottom: 3rem;
+  }
+
+  .menu-section {
+    padding-top: 2.6rem;
+    scroll-margin-top: 4.2rem;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
+  }
+
+  h2 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+  }
+
+  .section-count {
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dish-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.1rem;
+  }
+
+  .menu-count {
+    margin-top: 2.4rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .menu-footer {
+    border-top: 1px solid var(--line);
+    padding-block: 2rem 2.4rem;
+  }
+
+  .menu-footer__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .menu-footer__note {
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .menu-footer__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .menu-footer__demo {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.2);
+    text-underline-offset: 3px;
+  }
+
+  .menu-footer__demo:hover {
+    color: var(--text);
+  }
+</style>

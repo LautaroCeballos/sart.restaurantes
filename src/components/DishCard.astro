@@ -1,0 +1,142 @@
+---
+import type { Dish } from '../lib/types';
+import { formatBRL } from '../lib/format';
+import { dietLabels } from '../lib/labels';
+import DishArt from './DishArt.astro';
+
+interface Props {
+  dish: Dish;
+  href: string;
+}
+
+const { dish, href } = Astro.props;
+const visibleTags = dish.tags.slice(0, 2);
+---
+
+<a class="dish-card" href={href}>
+  <div class="dish-card__media">
+    <DishArt dish={dish} />
+    {dish.featured && <span class="dish-card__badge">Destaque</span>}
+    <span class="dish-card__price">{formatBRL(dish.priceCents)}</span>
+  </div>
+  <div class="dish-card__body">
+    <h3>{dish.name}</h3>
+    <p>{dish.description}</p>
+    <div class="dish-card__meta">
+      <div class="dish-card__tags">
+        {visibleTags.map((tag) => <span class="tag">{dietLabels[tag]}</span>)}
+      </div>
+      <span class="dish-card__cta">Ver em 3D</span>
+    </div>
+  </div>
+</a>
+
+<style>
+  .dish-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+    transition:
+      transform 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .dish-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(232, 180, 94, 0.32);
+    box-shadow: var(--shadow);
+  }
+
+  .dish-card__media {
+    position: relative;
+    padding: 0.6rem 0.6rem 0;
+  }
+
+  .dish-card__badge {
+    position: absolute;
+    top: 1.05rem;
+    left: 1.05rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #1a1206;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .dish-card__price {
+    position: absolute;
+    right: 1.05rem;
+    bottom: 0.95rem;
+    padding: 0.28rem 0.7rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(7, 8, 11, 0.78);
+    backdrop-filter: blur(8px);
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dish-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.05rem 1.15rem 1.15rem;
+  }
+
+  h3 {
+    font-size: 1.32rem;
+  }
+
+  p {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .dish-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: auto;
+    padding-top: 0.55rem;
+  }
+
+  .dish-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .dish-card__cta {
+    flex: none;
+    color: var(--gold);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dish-card__cta::after {
+    content: ' →';
+    transition: margin-left 0.2s ease;
+  }
+
+  .dish-card:hover .dish-card__cta::after {
+    margin-left: 3px;
+  }
+</style>

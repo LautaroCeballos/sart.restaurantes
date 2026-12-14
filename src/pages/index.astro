@@ -1,0 +1,396 @@
+---
+import Layout from '../components/Layout.astro';
+import Brand from '../components/Brand.astro';
+import DishArt from '../components/DishArt.astro';
+import { demoDishes } from '../lib/data/demo';
+import { formatBRL } from '../lib/format';
+
+const showcase = demoDishes.find((dish) => dish.slug === 'picanha-na-brasa') ?? demoDishes[0]!;
+---
+
+<Layout
+  title="Mesa Viva — o cardápio que dá fome"
+  description="Cardápio digital com holograma 3D. O cliente escaneia o QR da mesa, gira o prato no celular e pede sem instalar nada."
+>
+  <header class="nav wrap">
+    <Brand />
+    <a class="btn btn-ghost nav__cta" href="/casa-mare?m=7">Ver demonstração</a>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero__copy">
+        <p class="eyebrow"><span class="dot"></span> Cardápio digital + holograma 3D</p>
+        <h1>O prato aparece na mesa <em>antes</em> de chegar.</h1>
+        <p class="hero__text">
+          Seu cliente escaneia o QR, abre o cardápio no navegador e gira um holograma
+          3D do prato. Sem instalar aplicativo, sem foto que engana.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="/casa-mare?m=7">Abrir demonstração</a>
+          <a class="btn btn-ghost" href="/casa-mare/mesas">Ver QR das mesas</a>
+        </div>
+        <div class="hero__chips">
+          <span class="chip">Sem instalar app</span>
+          <span class="chip">pt-BR · Pix · WhatsApp</span>
+          <span class="chip">Feito para Android intermediário</span>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <div class="showcase">
+          <DishArt dish={showcase} large />
+          <span class="showcase__badge"><span class="dot"></span> Holograma 3D</span>
+          <div class="showcase__info">
+            <span class="showcase__text">
+              <span class="showcase__label">Destaque da casa</span>
+              <span class="showcase__name">{showcase.name}</span>
+            </span>
+            <span class="showcase__price">{formatBRL(showcase.priceCents)}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="how wrap">
+      <h2>Três passos, zero atrito</h2>
+      <ol class="steps">
+        <li>
+          <span class="steps__num">01</span>
+          <h3>Escaneia o QR da mesa</h3>
+          <p>O cardápio abre no navegador em segundos, já vinculado à mesa certa.</p>
+        </li>
+        <li>
+          <span class="steps__num">02</span>
+          <h3>Gira o prato em 3D</h3>
+          <p>Holograma leve, com alérgenos e porção real. Funciona até com conexão ruim.</p>
+        </li>
+        <li>
+          <span class="steps__num">03</span>
+          <h3>Pede pelo WhatsApp</h3>
+          <p>O pedido chega com mesa, prato e preço. Pix e conta dividida na próxima fase.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="features wrap">
+      <article class="feature">
+        <h3>Sem instalar nada</h3>
+        <p>
+          Astro serve HTML puro e carrega o 3D só quando o cliente toca no prato.
+          Nada de app store no meio do jantar.
+        </p>
+      </article>
+      <article class="feature">
+        <h3>Holograma no lugar da foto</h3>
+        <p>
+          Um visual estilizado, consistente e barato de produzir. Melhor que um 3D
+          realista malsucedido — e vira identidade da casa.
+        </p>
+      </article>
+      <article class="feature">
+        <h3>Biblioteca de pratos</h3>
+        <p>
+          Picanha, moqueca, combinado de sushi: modele uma vez e reutilize em vários
+          restaurantes. O custo por prato cai a cada cliente.
+        </p>
+      </article>
+      <article class="feature">
+        <h3>Pensado para o Brasil</h3>
+        <p>
+          pt-BR nativo, WhatsApp como canal de pedido e analytics sem cookies nem
+          dados pessoais — alinhado à LGPD.
+        </p>
+      </article>
+    </section>
+
+    <section class="cta wrap">
+      <div class="cta__inner">
+        <h2>Seu cardápio pode vender sozinho.</h2>
+        <p>
+          A proposta do piloto é simples: dez pratos, um restaurante e uma medição
+          honesta de ticket médio. Se não vender mais, não vale a mensalidade.
+        </p>
+        <a class="btn btn-primary" href="/casa-mare?m=7">Testar como cliente</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <Brand />
+    <p>
+      Protótipo funcional · dados fictícios · demonstração do fluxo de cardápio com
+      holograma 3D.
+    </p>
+  </footer>
+</Layout>
+
+<style>
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.35rem;
+  }
+
+  .nav__cta {
+    min-height: 40px;
+    padding: 0 1rem;
+    font-size: 0.85rem;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(3.5rem, 8vw, 6rem);
+  }
+
+  h1 {
+    margin-top: 1rem;
+    font-size: clamp(2.8rem, 6.4vw, 4.9rem);
+  }
+
+  h1 em {
+    color: var(--gold);
+    font-style: italic;
+  }
+
+  .hero__text {
+    max-width: 46ch;
+    margin-top: 1.35rem;
+    color: rgba(245, 242, 234, 0.78);
+    font-size: 1.05rem;
+    line-height: 1.65;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1.8rem;
+  }
+
+  .hero__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1.6rem;
+  }
+
+  .hero__visual {
+    position: relative;
+  }
+
+  .hero__visual::before {
+    position: absolute;
+    inset: -18%;
+    z-index: -1;
+    background: radial-gradient(circle at 60% 40%, rgba(232, 180, 94, 0.16), transparent 60%);
+    filter: blur(30px);
+    content: '';
+  }
+
+  .showcase {
+    position: relative;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012));
+    box-shadow: var(--shadow);
+  }
+
+  .showcase__badge {
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.7rem;
+    border: 1px solid rgba(110, 231, 215, 0.28);
+    border-radius: 999px;
+    background: rgba(7, 8, 11, 0.55);
+    backdrop-filter: blur(10px);
+    color: #9ff3e7;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .showcase__info {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    left: 1.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(7, 8, 11, 0.72);
+    backdrop-filter: blur(12px);
+  }
+
+  .showcase__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .showcase__label {
+    color: var(--gold);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .showcase__name {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+
+  .showcase__price {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .how {
+    padding-block: 3rem 1rem;
+  }
+
+  .how h2 {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin: 1.9rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .steps__num {
+    color: var(--gold);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+  }
+
+  .steps h3 {
+    margin-top: 0.55rem;
+    font-size: 1.28rem;
+  }
+
+  .steps p {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding-block: 3rem;
+  }
+
+  .feature {
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .feature h3 {
+    font-size: 1.25rem;
+  }
+
+  .feature p {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .cta {
+    padding-block: 2rem 5rem;
+  }
+
+  .cta__inner {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(2rem, 5vw, 3.2rem);
+    border: 1px solid rgba(232, 180, 94, 0.28);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(120% 140% at 12% 0%, rgba(232, 180, 94, 0.16), transparent 55%),
+      #0d0f14;
+  }
+
+  .cta h2 {
+    max-width: 20ch;
+    font-size: clamp(2rem, 4.6vw, 3rem);
+  }
+
+  .cta p {
+    max-width: 52ch;
+    margin-top: 0.85rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+
+  .cta .btn {
+    margin-top: 1.6rem;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid var(--line);
+    padding-block: 1.8rem 2.4rem;
+  }
+
+  .footer p {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  @media (max-width: 900px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero__visual {
+      max-width: 460px;
+    }
+
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.1rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

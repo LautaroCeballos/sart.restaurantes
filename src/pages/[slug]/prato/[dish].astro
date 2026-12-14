@@ -1,0 +1,395 @@
+---
+import Layout from '../../../components/Layout.astro';
+import DishCard from '../../../components/DishCard.astro';
+import HologramViewer from '../../../components/HologramViewer.astro';
+import {
+  getDishBySlug,
+  getDishBySlugAnyCategory,
+  getRelatedDishes,
+  getRestaurantBySlug,
+  getTable,
+} from '../../../lib/data/index';
+import { formatBRL } from '../../../lib/format';
+import { allergenLabels, dietLabels } from '../../../lib/labels';
+import { notFoundResponse } from '../../../lib/not-found';
+
+const { slug, dish: dishSlug } = Astro.params;
+
+if (!slug || !dishSlug) {
+  return notFoundResponse('Prato não encontrado.');
+}
+
+const restaurant = await getRestaurantBySlug(slug);
+
+if (!restaurant) {
+  return notFoundResponse('Restaurante não encontrado.');
+}
+
+const result = await getDishBySlug(restaurant.id, dishSlug);
+
+if (!result) {
+  return notFoundResponse('Prato não encontrado.');
+}
+
+const { dish, category } = result;
+const table = await getTable(restaurant.id, Astro.url.searchParams.get('m'));
+const tableQuery = table ? `?m=${table.number}` : '';
+const related = await getRelatedDishes(restaurant.id, category.id, dish.id);
+const pairing = dish.pairing
+  ? await getDishBySlugAnyCategory(restaurant.id, dish.pairing)
+  : null;
+
+const orderMessage = `Olá! Estou na ${table ? table.label : 'mesa'} da ${restaurant.name} e quero pedir: ${dish.name} (${formatBRL(dish.priceCents)}).`;
+const whatsappLink = `https://wa.me/${restaurant.whatsapp}?text=${encodeURIComponent(orderMessage)}`;
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'MenuItem',
+  name: dish.name,
+  description: dish.description,
+  offers: {
+    '@type': 'Offer',
+    price: (dish.priceCents / 100).toFixed(2),
+    priceCurrency: 'BRL',
+  },
+};
+
+const schemaJson = JSON.stringify(schema).replace(/</g, '\\u003c');
+---
+
+<Layout
+  title={`${dish.name} · ${restaurant.name}`}
+  description={dish.description}
+  track={{
+    type: 'dish_view',
+    slug: restaurant.slug,
+    dish: dish.slug,
+    table: table ? String(table.number) : 'none',
+  }}
+>
+  <script slot="head" is:inline type="application/ld+json" set:html={schemaJson}></script>
+
+  <div class="detail-top wrap">
+    <a class="back" href={`/${restaurant.slug}${tableQuery}`}>← Cardápio</a>
+    <span class:list={['chip', table ? 'chip--gold' : 'chip--cyan']}>
+      {table ? table.label : 'Mesa não identificada'}
+    </span>
+  </div>
+
+  <main class="detail wrap">
+    <section class="detail__visual">
+      <HologramViewer dish={dish} />
+      <p class="detail__caption">
+        <span class="dot"></span>
+        Representação 3D — o prato servido pode variar levemente.
+      </p>
+    </section>
+
+    <section class="detail__info">
+      <p class="eyebrow">{category.name}</p>
+      <h1>{dish.name}</h1>
+      <p class="detail__desc">{dish.description}</p>
+
+      {dish.tags.length > 0 && (
+        <div class="detail__tags">
+          {dish.tags.map((tag) => <span class="tag">{dietLabels[tag]}</span>)}
+        </div>
+      )}
+
+      <p class="detail__price">{formatBRL(dish.priceCents)}</p>
+
+      <div class="allergens">
+        <h2>Alérgenos</h2>
+        {dish.allergens.length > 0 ? (
+          <ul class="allergens__list">
+            {dish.allergens.map((code) => (
+              <li class="tag tag--allergen">{allergenLabels[code]}</li>
+            ))}
+          </ul>
+        ) : (
+          <p class="allergens__none">Nenhum alérgeno declarado nesta receita.</p>
+        )}
+        <p class="allergens__note">
+          Consulte o garçom: a cozinha manipula outros ingredientes e há risco de
+          contaminação cruzada.
+        </p>
+      </div>
+
+      <div class="actions">
+        <a class="btn btn-wa" href={whatsappLink} target="_blank" rel="noopener">
+          Pedir pelo WhatsApp
+        </a>
+        <button class="btn btn-ghost" type="button" disabled>
+          Ver na minha mesa
+          <span class="soon">AR · em breve</span>
+        </button>
+      </div>
+
+      <p class="actions__note">
+        O pedido chega ao WhatsApp do restaurante com a mesa já identificada.
+      </p>
+
+      {pairing && (
+        <a class="pairing" href={`/${restaurant.slug}/prato/${pairing.slug}${tableQuery}`}>
+          <span class="pairing__emoji" aria-hidden="true">{pairing.emoji}</span>
+          <span class="pairing__text">
+            <span class="pairing__label">Combina com</span>
+            <strong>{pairing.name}</strong>
+          </span>
+          <span class="pairing__price">{formatBRL(pairing.priceCents)}</span>
+        </a>
+      )}
+    </section>
+  </main>
+
+  {related.length > 0 && (
+    <section class="related wrap">
+      <div class="related__head">
+        <h2>Mais em {category.name}</h2>
+      </div>
+      <div class="dish-grid">
+        {related.map((item) => (
+          <DishCard
+            dish={item}
+            href={`/${restaurant.slug}/prato/${item.slug}${tableQuery}`}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <footer class="detail-footer wrap">
+    <a class="back" href={`/${restaurant.slug}${tableQuery}`}>← Voltar ao cardápio</a>
+    <span class="detail-footer__hours">{restaurant.hours}</span>
+  </footer>
+</Layout>
+
+<style>
+  .detail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.15rem;
+  }
+
+  .back {
+    color: var(--muted);
+    font-size: 0.84rem;
+    transition: color 0.2s ease;
+  }
+
+  .back:hover {
+    color: var(--text);
+  }
+
+  .detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.4rem);
+    align-items: start;
+    padding-block: 1rem 3rem;
+  }
+
+  .detail__visual {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .detail__caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 0.8rem;
+    color: var(--muted);
+    font-size: 0.74rem;
+    text-align: center;
+  }
+
+  .detail__info {
+    padding-top: 0.6rem;
+  }
+
+  h1 {
+    margin-top: 0.55rem;
+    font-size: clamp(2.3rem, 6vw, 3.4rem);
+  }
+
+  .detail__desc {
+    margin-top: 0.9rem;
+    color: rgba(245, 242, 234, 0.82);
+    font-size: 1.02rem;
+    line-height: 1.65;
+  }
+
+  .detail__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 1rem;
+  }
+
+  .detail__price {
+    margin-top: 1.4rem;
+    font-family: var(--serif);
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .allergens {
+    margin-top: 1.8rem;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .allergens h2 {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .allergens__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.65rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .allergens__none {
+    margin-top: 0.55rem;
+    font-size: 0.92rem;
+  }
+
+  .allergens__note {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 1.7rem;
+  }
+
+  .soon {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .actions__note {
+    margin-top: 0.7rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .pairing {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 1.6rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(232, 180, 94, 0.22);
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--gold-soft), rgba(232, 180, 94, 0.02));
+    transition:
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .pairing:hover {
+    border-color: rgba(232, 180, 94, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .pairing__emoji {
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+
+  .pairing__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .pairing__label {
+    color: var(--gold);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .pairing__text strong {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    font-weight: 500;
+  }
+
+  .pairing__price {
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .related {
+    border-top: 1px solid var(--line);
+    padding-block: 2.4rem;
+  }
+
+  .related__head {
+    margin-bottom: 1.1rem;
+  }
+
+  .related h2 {
+    font-size: 1.7rem;
+  }
+
+  .dish-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+
+  .detail-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid var(--line);
+    padding-block: 1.5rem 2.2rem;
+  }
+
+  .detail-footer__hours {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  @media (max-width: 860px) {
+    .detail {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detail__visual {
+      position: static;
+    }
+  }
+</style>

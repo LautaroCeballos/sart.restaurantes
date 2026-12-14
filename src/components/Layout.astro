@@ -1,0 +1,53 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  track?: Record<string, string>;
+}
+
+const {
+  title,
+  description = 'Cardápio digital com holograma 3D. Escaneie o QR da mesa e veja o prato antes de pedir.',
+  track,
+} = Astro.props;
+
+const trackPayload = track ? JSON.stringify(track) : null;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#07080b" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+
+    {trackPayload && <div hidden data-track={trackPayload}></div>}
+
+    <script>
+      const node = document.querySelector<HTMLElement>('[data-track]');
+      if (node?.dataset.track) {
+        fetch('/api/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: node.dataset.track,
+          keepalive: true,
+        }).catch(() => {
+          /* analytics nunca deve quebrar a experiência */
+        });
+      }
+    </script>
+  </body>
+</html>

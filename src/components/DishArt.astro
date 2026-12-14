@@ -1,0 +1,108 @@
+---
+import type { Dish } from '../lib/types';
+
+interface Props {
+  dish: Dish;
+  large?: boolean;
+}
+
+const { dish, large = false } = Astro.props;
+---
+
+<div
+  class:list={['dish-art', { 'dish-art--large': large }]}
+  style={`--c: ${dish.hologram.color}`}
+  aria-hidden="true"
+>
+  <div class="dish-art__halo"></div>
+  <div class="dish-art__plate"></div>
+  <div class="dish-art__food">{dish.emoji}</div>
+  <div class="dish-art__scan"></div>
+</div>
+
+<style>
+  .dish-art {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 4px);
+    background:
+      radial-gradient(120% 90% at 50% 115%, rgba(255, 255, 255, 0.06), transparent 60%),
+      linear-gradient(180deg, #0d1016, #090b10);
+    isolation: isolate;
+  }
+
+  .dish-art__halo {
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(circle at 50% 42%, var(--c), transparent 58%);
+    opacity: 0.28;
+    filter: blur(18px);
+  }
+
+  .dish-art__plate {
+    position: absolute;
+    left: 50%;
+    bottom: 13%;
+    width: 68%;
+    aspect-ratio: 1 / 0.3;
+    transform: translateX(-50%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.08), transparent 75%);
+    box-shadow:
+      0 0 42px -6px var(--c),
+      inset 0 0 30px -12px var(--c);
+    opacity: 0.85;
+  }
+
+  .dish-art__food {
+    position: absolute;
+    left: 50%;
+    top: 43%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(2.6rem, 9vw, 3.8rem);
+    line-height: 1;
+    filter: drop-shadow(0 8px 24px var(--c));
+    animation: dish-float 6s ease-in-out infinite;
+  }
+
+  .dish-art__scan {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.16) 50%,
+      transparent 100%
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 38%;
+    mix-blend-mode: screen;
+    opacity: 0.32;
+    animation: dish-scan 7s linear infinite;
+  }
+
+  .dish-art--large {
+    aspect-ratio: 1 / 1;
+  }
+
+  .dish-art--large .dish-art__food {
+    font-size: clamp(4.2rem, 13vw, 7rem);
+  }
+
+  @keyframes dish-float {
+    50% {
+      transform: translate(-50%, -58%);
+    }
+  }
+
+  @keyframes dish-scan {
+    0% {
+      background-position: 0 -60%;
+    }
+    100% {
+      background-position: 0 160%;
+    }
+  }
+</style>
